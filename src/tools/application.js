@@ -22,14 +22,16 @@ export function registerApplicationTools(server) {
         info: z.record(z.unknown()).optional().describe('Other information.'),
         ttl: z.number().int().optional().describe('AMQP message TTL in milliseconds (0 = unlimited).'),
         length: z.number().int().optional().describe('AMQP max queue length (0 = unlimited).'),
+        format: z.enum(['json', 'protobuf']).optional().describe('Message format of queues that the broker sends to (default json).'),
       },
     },
-    async ({ code, unitId, hostUri, name, info, ttl, length }) => {
+    async ({ code, unitId, hostUri, name, info, ttl, length, format }) => {
       const dataFields = { code, unitId, hostUri };
       if (name !== undefined) dataFields.name = name;
       if (info !== undefined) dataFields.info = info;
       if (ttl !== undefined) dataFields.ttl = ttl;
       if (length !== undefined) dataFields.length = length;
+      if (format !== undefined) dataFields.format = format;
       try {
         const data = await coremgr.request('POST', '/api/v1/application', { body: { data: dataFields } });
         return ok(data);
@@ -111,16 +113,18 @@ export function registerApplicationTools(server) {
         info: z.record(z.unknown()).optional().describe('Other information (full replacement).'),
         ttl: z.number().int().optional().describe('AMQP message TTL in milliseconds.'),
         length: z.number().int().optional().describe('AMQP max queue length.'),
+        format: z.enum(['json', 'protobuf']).optional().describe('Message format of queues that the broker sends to. Changes without reconnecting.'),
         password: z.string().optional().describe('New queue connection password (required when changing hostUri).'),
       },
     },
-    async ({ applicationId, hostUri, name, info, ttl, length, password }) => {
+    async ({ applicationId, hostUri, name, info, ttl, length, format, password }) => {
       const dataFields = {};
       if (hostUri !== undefined) dataFields.hostUri = hostUri;
       if (name !== undefined) dataFields.name = name;
       if (info !== undefined) dataFields.info = info;
       if (ttl !== undefined) dataFields.ttl = ttl;
       if (length !== undefined) dataFields.length = length;
+      if (format !== undefined) dataFields.format = format;
       if (password !== undefined) dataFields.password = password;
       try {
         await coremgr.request('PATCH', `/api/v1/application/${applicationId}`, { body: { data: dataFields } });

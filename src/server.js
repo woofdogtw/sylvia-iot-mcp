@@ -12,7 +12,7 @@ import { registerDataTools } from './tools/data.js';
 
 export const server = new McpServer({
   name: 'sylvia-iot-mcp',
-  version: '0.1.0',
+  version: '0.1.1',
 });
 
 registerAuthTools(server);

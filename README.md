@@ -6,13 +6,13 @@ An [MCP](https://modelcontextprotocol.io) server that exposes [sylvia-iot-core](
 
 ## Features
 
-66 tools across 10 capability areas:
+71 tools across 10 capability areas:
 
 | Category | Tools |
 |---|---|
 | Auth | `auth_tokeninfo`, `user_get`, `user_update` |
 | OAuth2 Clients | `client_create/count/list/get/update/delete` |
-| Units | `unit_create/count/list/get/update/delete` |
+| Units | `unit_create/count/list/get/update/delete`, `unit_invite_create/list/delete`, `unit_join`, `unit_member_delete` |
 | Applications | `application_create/count/list/get/update/delete/stats`, `application_send_dldata` |
 | Networks | `network_create/count/list/get/update/delete/stats`, `network_send_uldata` |
 | Devices | `device_create/count/list/get/update/delete`, bulk and range create/delete |
@@ -24,7 +24,7 @@ An [MCP](https://modelcontextprotocol.io) server that exposes [sylvia-iot-core](
 ## Requirements
 
 - Node.js >= 18
-- A running sylvia-iot-core instance
+- A running sylvia-iot-core instance (0.5 or later)
 - An OAuth2 client with `client_credentials` grant enabled
 
 ## Setup

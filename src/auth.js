@@ -89,10 +89,11 @@ async function handleResponse(res) {
   }
 
   if (!res.ok) {
-    const err = new Error(parsed?.message || `HTTP ${res.status}`);
+    // Error responses have `code` and optional `message`.
+    const detail = [parsed?.code, parsed?.message].filter(Boolean).join(': ');
+    const err = new Error(detail || `HTTP ${res.status}`);
     err.status = res.status;
     err.code = parsed?.code;
-    err.message = parsed?.message || `HTTP ${res.status}`;
     throw err;
   }
 

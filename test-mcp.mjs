@@ -73,6 +73,17 @@ function assertOk(result, label) {
   return parsed;
 }
 
+function assertError(result, label) {
+  if (result.error) throw new Error(`${label} → RPC error: ${JSON.stringify(result.error)}`);
+  if (!result.result?.isError) throw new Error(`${label} → expected a tool error: ${result.result?.content?.[0]?.text}`);
+  console.log(`  ✓ ${label}: error as expected (${result.result.content[0]?.text})`);
+}
+
+function assertEqual(actual, expected, label) {
+  if (actual !== expected) throw new Error(`${label} → expected ${expected}, got ${actual}`);
+  console.log(`  ✓ ${label}: ${actual}`);
+}
+
 async function main() {
   const init = await send('initialize', {
     protocolVersion: '2024-11-05',
@@ -93,8 +104,23 @@ async function main() {
   const unitCreate = assertOk(await callTool('unit_create', { code: 'testunit', name: 'Test Unit' }), 'unit_create');
   const unitId = unitCreate.data.unitId;
   assertOk(await callTool('unit_list', { owner: 'me' }), 'unit_list');
-  assertOk(await callTool('unit_get', { unitId }), 'unit_get');
+  const unitGet = assertOk(await callTool('unit_get', { unitId }), 'unit_get');
+  assertEqual(unitGet.data.members?.[0]?.userId, unitGet.data.ownerId, 'unit_get members has the owner');
   assertOk(await callTool('unit_update', { unitId, name: 'Updated Unit' }), 'unit_update');
+
+  console.log('\n── Unit invitation and member tools ──');
+  const invite = assertOk(await callTool('unit_invite_create', { unitId, expiresIn: 3600, maxUses: 2 }), 'unit_invite_create');
+  const inviteId = invite.data.inviteId;
+  const invites = assertOk(await callTool('unit_invite_list', { unitId }), 'unit_invite_list');
+  assertEqual(invites.data.length, 1, 'unit_invite_list count');
+  assertEqual(invites.data[0].code, undefined, 'unit_invite_list has no code');
+  // The owner is already a member, so joining does not use the invitation.
+  const join = assertOk(await callTool('unit_join', { code: invite.data.code }), 'unit_join');
+  assertEqual(join.data.unitId, unitId, 'unit_join unitId');
+  assertError(await callTool('unit_join', { code: 'wrong-code' }), 'unit_join with a wrong code');
+  assertOk(await callTool('unit_invite_delete', { unitId, inviteId }), 'unit_invite_delete');
+  assertError(await callTool('unit_invite_delete', { unitId, inviteId }), 'unit_invite_delete again');
+  assertError(await callTool('unit_member_delete', { unitId, userId: unitGet.data.ownerId }), 'unit_member_delete owner');
 
   console.log('\n── 5.14 Client tools ──');
   const clientCreate = assertOk(await callTool('client_create', {
@@ -111,11 +137,15 @@ async function main() {
 
   console.log('\n── 5.7 Application tools ──');
   const appCreate = assertOk(await callTool('application_create', {
-    code: 'testapp', unitId, hostUri: 'mqtt://localhost', name: 'Test App',
+    code: 'testapp', unitId, hostUri: 'mqtt://localhost', name: 'Test App', format: 'protobuf',
   }), 'application_create');
   const applicationId = appCreate.data.applicationId;
   assertOk(await callTool('application_list', { unit: unitId }), 'application_list');
-  assertOk(await callTool('application_get', { applicationId }), 'application_get');
+  const appGet = assertOk(await callTool('application_get', { applicationId }), 'application_get');
+  assertEqual(appGet.data.format, 'protobuf', 'application_get format');
+  assertOk(await callTool('application_update', { applicationId, format: 'json' }), 'application_update format');
+  const appGet2 = assertOk(await callTool('application_get', { applicationId }), 'application_get after format update');
+  assertEqual(appGet2.data.format, 'json', 'application_get format after update');
   assertOk(await callTool('application_stats', { applicationId }), 'application_stats');
   assertOk(await callTool('application_update', { applicationId, name: 'Test App Updated' }), 'application_update');
 
@@ -125,7 +155,11 @@ async function main() {
   }), 'network_create');
   const networkId = netCreate.data.networkId;
   assertOk(await callTool('network_list', { unit: unitId }), 'network_list');
-  assertOk(await callTool('network_get', { networkId }), 'network_get');
+  const netGet = assertOk(await callTool('network_get', { networkId }), 'network_get');
+  assertEqual(netGet.data.format, 'json', 'network_get default format');
+  assertOk(await callTool('network_update', { networkId, format: 'protobuf' }), 'network_update format');
+  const netGet2 = assertOk(await callTool('network_get', { networkId }), 'network_get after format update');
+  assertEqual(netGet2.data.format, 'protobuf', 'network_get format after update');
   assertOk(await callTool('network_stats', { networkId }), 'network_stats');
   assertOk(await callTool('network_update', { networkId, name: 'Test Net Updated' }), 'network_update');
 

@@ -35,7 +35,7 @@ export function registerUnitTools(server) {
   server.registerTool(
     'unit_count',
     {
-      description: 'Get the count of units owned by the current user.',
+      description: 'Get the count of units that the current user is a member of (the owner is a member). Administrators and managers count all units.',
       inputSchema: {
         contains: z.string().optional().describe('Filter by code substring (case insensitive).'),
       },
@@ -53,7 +53,7 @@ export function registerUnitTools(server) {
   server.registerTool(
     'unit_list',
     {
-      description: 'List units owned by the current user.',
+      description: 'List units that the current user is a member of (the owner is a member). Administrators and managers list all units.',
       inputSchema: {
         contains: z.string().optional().describe('Filter by code substring (case insensitive).'),
         offset: z.number().int().optional().describe('Data offset (default 0).'),
@@ -74,7 +74,7 @@ export function registerUnitTools(server) {
   server.registerTool(
     'unit_get',
     {
-      description: 'Get details of a specific unit.',
+      description: 'Get details of a specific unit, including members with their user IDs, accounts and names.',
       inputSchema: {
         unitId: z.string().describe('The unit ID to retrieve.'),
       },
@@ -123,6 +123,106 @@ export function registerUnitTools(server) {
     async ({ unitId }) => {
       try {
         await coremgr.request('DELETE', `/api/v1/unit/${unitId}`);
+        return ok({ result: 'deleted' });
+      } catch (e) {
+        return err(e);
+      }
+    }
+  );
+
+  server.registerTool(
+    'unit_invite_create',
+    {
+      description:
+        'Create an invitation code of a unit. Only the owner, administrators and managers can create invitations. The code is returned only once.',
+      inputSchema: {
+        unitId: z.string().describe('The unit ID.'),
+        expiresIn: z.number().int().optional().describe('Seconds until the invitation expires, 1~2592000 (default 604800, 7 days).'),
+        maxUses: z.number().int().optional().describe('Number of users who can join with this invitation, 1~1000 (default 1).'),
+      },
+    },
+    async ({ unitId, expiresIn, maxUses }) => {
+      const dataFields = {};
+      if (expiresIn !== undefined) dataFields.expiresIn = expiresIn;
+      if (maxUses !== undefined) dataFields.maxUses = maxUses;
+      try {
+        const data = await coremgr.request('POST', `/api/v1/unit/${unitId}/invite`, { body: { data: dataFields } });
+        return ok(data);
+      } catch (e) {
+        return err(e);
+      }
+    }
+  );
+
+  server.registerTool(
+    'unit_invite_list',
+    {
+      description: 'List invitations of a unit in the creation order (without codes).',
+      inputSchema: {
+        unitId: z.string().describe('The unit ID.'),
+      },
+    },
+    async ({ unitId }) => {
+      try {
+        const data = await coremgr.request('GET', `/api/v1/unit/${unitId}/invite/list`);
+        return ok(data);
+      } catch (e) {
+        return err(e);
+      }
+    }
+  );
+
+  server.registerTool(
+    'unit_invite_delete',
+    {
+      description: 'Revoke an invitation of a unit.',
+      inputSchema: {
+        unitId: z.string().describe('The unit ID.'),
+        inviteId: z.string().describe('The invitation ID to revoke.'),
+      },
+    },
+    async ({ unitId, inviteId }) => {
+      try {
+        await coremgr.request('DELETE', `/api/v1/unit/${unitId}/invite/${inviteId}`);
+        return ok({ result: 'deleted' });
+      } catch (e) {
+        return err(e);
+      }
+    }
+  );
+
+  server.registerTool(
+    'unit_join',
+    {
+      description:
+        'Join the unit of an invitation code as a member. Joining a unit that the user is already a member of does not use the invitation.',
+      inputSchema: {
+        code: z.string().describe('The invitation code.'),
+      },
+    },
+    async ({ code }) => {
+      try {
+        const data = await coremgr.request('POST', '/api/v1/unit/join', { body: { data: { code } } });
+        return ok(data);
+      } catch (e) {
+        return err(e);
+      }
+    }
+  );
+
+  server.registerTool(
+    'unit_member_delete',
+    {
+      description:
+        'Remove a member from a unit. The owner, administrators and managers can remove members, and members can remove themselves to leave the unit. The owner cannot be removed.',
+      inputSchema: {
+        unitId: z.string().describe('The unit ID.'),
+        userId: z.string().describe('The member user ID (your own user ID to leave the unit).'),
+      },
+    },
+    async ({ unitId, userId }) => {
+      try {
+        await coremgr.request('DELETE', `/api/v1/unit/${unitId}/member/${userId}`);
         return ok({ result: 'deleted' });
       } catch (e) {
         return err(e);
