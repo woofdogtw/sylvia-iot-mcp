@@ -20,7 +20,7 @@ export function registerDeviceTools(server) {
         networkAddr: z.string().describe('Network address (lowercased).'),
         profile: z.string().optional().describe('Device profile for application servers.'),
         name: z.string().optional().describe('Display name.'),
-        info: z.record(z.unknown()).optional().describe('Other information.'),
+        info: z.record(z.string(), z.unknown()).optional().describe('Other information.'),
       },
     },
     async ({ unitId, networkId, networkAddr, profile, name, info }) => {
@@ -208,7 +208,7 @@ export function registerDeviceTools(server) {
         networkAddr: z.string().optional().describe('New network address.'),
         profile: z.string().optional().describe('New device profile.'),
         name: z.string().optional().describe('New display name.'),
-        info: z.record(z.unknown()).optional().describe('Other information (full replacement).'),
+        info: z.record(z.string(), z.unknown()).optional().describe('Other information (full replacement).'),
       },
     },
     async ({ deviceId, networkId, networkAddr, profile, name, info }) => {

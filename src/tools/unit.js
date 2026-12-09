@@ -17,7 +17,7 @@ export function registerUnitTools(server) {
       inputSchema: {
         code: z.string().describe('Unit code, pattern [A-Za-z0-9][A-Za-z0-9-_]*. Lowercased.'),
         name: z.string().optional().describe('Display name.'),
-        info: z.record(z.unknown()).optional().describe('Other information.'),
+        info: z.record(z.string(), z.unknown()).optional().describe('Other information.'),
       },
     },
     async ({ code, name, info }) => {
@@ -96,7 +96,7 @@ export function registerUnitTools(server) {
       inputSchema: {
         unitId: z.string().describe('The unit ID to update.'),
         name: z.string().optional().describe('New display name.'),
-        info: z.record(z.unknown()).optional().describe('Other information (full replacement).'),
+        info: z.record(z.string(), z.unknown()).optional().describe('Other information (full replacement).'),
       },
     },
     async ({ unitId, name, info }) => {

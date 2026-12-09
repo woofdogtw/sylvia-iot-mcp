@@ -50,7 +50,7 @@ export function registerAuthTools(server) {
       inputSchema: {
         password: z.string().optional().describe('New password.'),
         name: z.string().optional().describe('New display name.'),
-        info: z.record(z.unknown()).optional().describe('Other information (full replacement).'),
+        info: z.record(z.string(), z.unknown()).optional().describe('Other information (full replacement).'),
       },
     },
     async ({ password, name, info }) => {
